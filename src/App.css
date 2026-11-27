@@ -10,9 +10,11 @@ body {
 }
 
 .header {
-  background-color: #283747;
+  background-color: #f5ba13;
+  margin: 0;
+  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.3);
   color: white;
-  padding: 18px 30px;
+  padding: 18px 32px;
 }
 
 .header h1 {
@@ -53,6 +55,7 @@ body {
 
 .product-table {
   width: 100%;
+  margin-top: 20px
   border-collapse: collapse;
 }
 
