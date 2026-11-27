@@ -2,7 +2,7 @@ function App() {
   return (
     <div>
       <header className="header">
-        <h1>Inventory</h1>
+        <h1>Inventory Management</h1>
       </header>
 
       <main className="container">
