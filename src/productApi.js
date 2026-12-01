@@ -3,7 +3,9 @@ const API_URL = "http://localhost:3001/products";
 async function request(url, options) {
   const response = await fetch(url, options);
   if (!response.ok) {
-    throw new Error(`Product API request failed with status ${response.status}`);
+    throw new Error(
+      `Product API request failed with status ${response.status}`,
+    );
   }
 
   return response;
