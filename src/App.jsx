@@ -11,7 +11,7 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
-} from "./productApi.js";
+} from "./api2/productApi.js";
 import "./App.css";
 
 function App() {

@@ -4,22 +4,16 @@
       "id": "1",
       "name": "Wireless Mouse",
       "price": 599,
-      "category": "Electronics",
+      "category": "Home",
       "description": "A wireless mouse, noiseless with smooth and precise control."
     },
     {
       "id": "2",
       "name": "Coffee Mug",
-      "price": 199,
+      "price": 205,
       "category": "Home Essentials",
       "description": "A ceramic mug for your cup of coffee."
-    },
-    {
-      "id": "3",
-      "name": "Backpack 25L",
-      "price": 999,
-      "category": "Travel",
-      "description": "A durable backpack for work and travel."
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }
