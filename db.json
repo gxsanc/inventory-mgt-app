@@ -10,9 +10,16 @@
     {
       "id": "2",
       "name": "Coffee Mug",
-      "price": 205,
+      "price": 200,
       "category": "Home Essentials",
       "description": "A ceramic mug for your cup of coffee."
+    },
+    {
+      "id": "3",
+      "name": "Backpack",
+      "price": 899,
+      "category": "Accessories",
+      "description": "Bag used for school, office or travel."
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"

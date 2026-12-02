@@ -1,4 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
+import { Routes, Route, useNavigate, useParams } from "react-router";
+
+import TestPage from "./pages/TestPage.jsx";
 import Header from "./Header.jsx";
 import SearchBar from "./SearchBar.jsx";
 import ProductList from "./ProductList.jsx";
@@ -6,44 +9,86 @@ import ProductForm from "./ProductForm.jsx";
 import DeleteConfirm from "./DeleteConfirm.jsx";
 import Snackbar from "./SnackBar.jsx";
 import ProductDetails from "./ProductDetails.jsx";
+
 import {
   getProducts,
   createProduct,
   updateProduct,
   deleteProduct,
 } from "./api2/productApi.js";
+
 import "./App.css";
 
-function App() {
-  // ----- STATE -----
-  const [products, setProducts] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [productToEdit, setProductToEdit] = useState(null);
-  const [productToDelete, setProductToDelete] = useState(null);
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [snackbar, setSnackbar] = useState(null); // { type, message }
+function ProductDetailsPage({ products }) {
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-  // ----- READ: load products once when the app starts -----
+  const product = products.find((product) => String(product.id) === id);
+
+  if (!product) {
+    return <p>Product not found.</p>;
+  }
+
+  return <ProductDetails product={product} onBack={() => navigate("/")} />;
+}
+
+function App() {
+  // ----- ROUTING -----
+
+  const navigate = useNavigate();
+
+  // ----- STATE -----
+
+  const [products, setProducts] = useState([]);
+
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const [isFormOpen, setIsFormOpen] = useState(false);
+
+  const [productToEdit, setProductToEdit] = useState(null);
+
+  const [productToDelete, setProductToDelete] = useState(null);
+
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  const [snackbar, setSnackbar] = useState(null);
+
+  // ----- VIEW PRODUCT -----
+
+  function viewProduct(product) {
+    navigate(`/products/${product.id}`);
+  }
+
+  // ----- LOAD PRODUCTS -----
+
   useEffect(() => {
     getProducts()
-      .then((data) => setProducts(data))
-      .catch(() =>
+      .then((data) => {
+        setProducts(data);
+      })
+      .catch(() => {
         showSnackbar(
           "error",
           "Unable to load products. Is the JSON server running?",
-        ),
-      );
+        );
+      });
   }, []);
 
+  // ----- SNACKBAR -----
+
   function showSnackbar(type, message) {
-    setSnackbar({ type, message });
+    setSnackbar({
+      type: type,
+      message: message,
+    });
   }
 
-  // useCallback keeps the same function between renders (used by Snackbar's useEffect)
-  const closeSnackbar = useCallback(() => setSnackbar(null), []);
+  const closeSnackbar = useCallback(() => {
+    setSnackbar(null);
+  }, []);
 
-  // ----- OPEN / CLOSE FORM -----
+  // ----- PRODUCT FORM -----
+
   function openAddForm() {
     setProductToEdit(null);
     setIsFormOpen(true);
@@ -59,32 +104,46 @@ function App() {
     setProductToEdit(null);
   }
 
-  // ----- CREATE + UPDATE -----
+  // ----- ADD / UPDATE PRODUCT -----
+
   async function handleFormSubmit(formData) {
     try {
+      //  EDIT EXISTING PRODUCT
       if (productToEdit) {
-        // UPDATE: keep other fields (like description), replace edited ones
         const updated = await updateProduct(productToEdit.id, {
           ...productToEdit,
           ...formData,
         });
-        setProducts((prev) =>
-          prev.map((p) => (p.id === updated.id ? updated : p)),
+
+        setProducts((previousProducts) =>
+          previousProducts.map((product) =>
+            product.id === updated.id ? updated : product,
+          ),
         );
+
         showSnackbar("success", "The product is updated successfully.");
       } else {
-        // CREATE: generate the next ID (user does not enter it)
-        const nextId =
-          products.length > 0
-            ? Math.max(...products.map((p) => Number(p.id))) + 1
-            : 1;
-        const created = await createProduct({
-          id: String(nextId),
+        // Get all existing product IDs
+        const productIds = products.map((product) => Number(product.id));
+
+        // Find the next ID
+        const nextId = productIds.length > 0 ? Math.max(...productIds) + 1 : 1;
+
+        // Build the new product
+        const newProduct = {
           ...formData,
-        });
-        setProducts((prev) => [...prev, created]);
+          id: String(nextId),
+        };
+
+        // Save the product
+        const created = await createProduct(newProduct);
+
+        // Add it to the product list
+        setProducts((previousProducts) => [...previousProducts, created]);
+
         showSnackbar("success", "The product is added successfully.");
       }
+
       closeForm();
     } catch {
       showSnackbar(
@@ -94,14 +153,22 @@ function App() {
     }
   }
 
-  // ----- DELETE -----
+  // ----- DELETE PRODUCT -----
+
   async function handleConfirmDelete() {
-    if (!productToDelete) return;
+    if (!productToDelete) {
+      return;
+    }
 
     const productId = productToDelete.id;
+
     try {
       await deleteProduct(productId);
-      setProducts((prev) => prev.filter((p) => p.id !== productId));
+
+      setProducts((previousProducts) =>
+        previousProducts.filter((product) => product.id !== productId),
+      );
+
       showSnackbar("success", "The product is deleted successfully.");
     } catch {
       showSnackbar(
@@ -109,16 +176,19 @@ function App() {
         "There is an error in deleting the product. Please try again later.",
       );
     }
+
     setProductToDelete(null);
   }
 
-  // ----- SEARCH (by product name) -----
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(searchTerm.toLowerCase()),
+  // ----- SEARCH -----
+
+  const filteredProducts = products.filter((product) =>
+    product.name.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
-  // ----- RENDER -----
-  return (
+  // ----- INVENTORY PAGE -----
+
+  const inventoryPage = (
     <div className="app">
       <Header
         label={selectedProduct ? "Products" : "Admin"}
@@ -143,7 +213,9 @@ function App() {
           <>
             <div className="toolbar">
               <h2>Product list</h2>
+
               <SearchBar value={searchTerm} onChange={setSearchTerm} />
+
               <button className="btn btn-primary" onClick={openAddForm}>
                 Add product
               </button>
@@ -151,7 +223,7 @@ function App() {
 
             <ProductList
               products={filteredProducts}
-              onView={setSelectedProduct}
+              onView={viewProduct}
               onEdit={openEditForm}
               onDelete={setProductToDelete}
             />
@@ -176,6 +248,21 @@ function App() {
         />
       )}
     </div>
+  );
+
+  // ----- ROUTES -----
+
+  return (
+    <Routes>
+      <Route path="/test" element={<TestPage />} />
+
+      <Route
+        path="/products/:id"
+        element={<ProductDetailsPage products={products} />}
+      />
+
+      <Route path="*" element={inventoryPage} />
+    </Routes>
   );
 }
 
